@@ -325,6 +325,22 @@ footer {
         </div>
     </div>
 </section>
+    
+<section id="account">
+  <h2>💛 FAN ACCOUNT</h2>
+
+  <div class="card">
+    <input type="email" id="accountEmail" placeholder="Email address">
+    <input type="password" id="accountPassword" placeholder="Password">
+
+    <button onclick="createAccount()">CREATE ACCOUNT</button>
+    <button onclick="loginAccount()">LOG IN</button>
+    <button onclick="logoutAccount()">LOG OUT</button>
+
+    <p id="accountMessage"></p>
+  </div>
+</section>
+
 <section id="chat">
     <h2>💬 HARRY'S FAN CHAT</h2>
 
@@ -376,7 +392,13 @@ import {
   getDatabase, ref, onValue, runTransaction, push, set, remove
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import {
-  getAuth, signInAnonymously, signInWithEmailAndPassword
+  getAuth,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  sendEmailVerification
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -396,6 +418,52 @@ const auth = getAuth(app);
 
 let currentUser = null;
 let isAdmin = false;
+
+window.createAccount = async function() {
+  const email = document.getElementById("accountEmail").value.trim();
+  const password = document.getElementById("accountPassword").value;
+
+  const message = document.getElementById("accountMessage");
+
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await sendEmailVerification(result.user);
+      currentUser = result.user;
+startRewardListeners();
+
+    message.textContent = "Account created! You can now comment.";
+  } catch (error) {
+    message.textContent = error.message;
+  }
+};
+
+window.loginAccount = async function() {
+  const email = document.getElementById("accountEmail").value.trim();
+  const password = document.getElementById("accountPassword").value;
+
+  const message = document.getElementById("accountMessage");
+
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+      currentUser = result.user;
+
+  currentUser = result.user;
+startRewardListeners();
+message.textContent = "Successfully signed in! 💛";
+  } catch (error) {
+    message.textContent = error.message;
+  }
+};
+
+window.logoutAccount = async function() {
+  try {
+    await signOut(auth);
+    currentUser = null;
+    document.getElementById("accountMessage").textContent = "You have signed out.";
+  } catch (error) {
+    console.error(error);
+  }
+};
 
 window.adminLogin = async function () {
   const email = document.getElementById("adminEmail").value.trim();
@@ -451,9 +519,10 @@ onValue(ref(db, "support"), (snapshot) => {
 
 // ADD A FAN POINT
 window.addFan = async function () {
-  if (!currentUser) {
-    alert("Please wait a moment for the fan counter to connect!");
-    return;
+ if (!currentUser || currentUser.isAnonymous) {
+  alert("Please create an account or log in before commenting!");
+  return;
+}
   }
 
   const fanRef = ref(db, "support/" + currentUser.uid);
@@ -818,4 +887,3 @@ window.postComment = async function () {
 
 </body>
 </html>
-
